@@ -125,6 +125,44 @@ const TimesheetForm: React.FC<TimesheetFormProps> = ({ initialData, onSubmit, on
   // 為了讓 Select 顯示正確的 Label (因為 formData.name 只存中文名)，我們需要反向查找
   const currentEmployeeLabel = EMPLOYEES.find(emp => emp.name === formData.name)?.label || "";
 
+  // 計算持續時間顯示
+  const calculateDisplayDuration = () => {
+    if (!formData.startTime || !formData.endTime) return "0.0";
+    const [h1, m1] = formData.startTime.split(':').map(Number);
+    const [h2, m2] = formData.endTime.split(':').map(Number);
+    // 計算差異 (分鐘)
+    const diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+    // 轉換為小時，保留一位小數
+    return (diff / 60).toFixed(1);
+  };
+
+  // 計算時間縮短百分比顯示
+  const calculateReductionPct = () => {
+    const before = parseFloat(formData.timeBefore as any) || 0;
+    const after = parseFloat(formData.timeAfter as any) || 0;
+
+    if (before <= 0) return "0.0%";
+
+    const saved = before - after;
+    const pct = (saved / before) * 100;
+    // 限制在合理範圍顯示，例如不低於0%
+    return `${Math.max(0, pct).toFixed(1)}%`;
+  };
+
+  // 計算每月節省時間顯示
+  const calculateMonthlySaved = () => {
+    const before = parseFloat(formData.timeBefore as any) || 0;
+    const after = parseFloat(formData.timeAfter as any) || 0;
+    const freq = parseFloat(formData.frequencyPerMonth as any) || 0;
+    
+    // 如果沒有填寫導入前時間，則不計算節省時間 (避免負數或無意義的計算)
+    if (before <= 0) return "0.0";
+    
+    const saved = (before - after) * freq;
+    // 如果計算結果小於 0，顯示 0
+    return Math.max(0, saved).toFixed(1);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -271,7 +309,7 @@ const TimesheetForm: React.FC<TimesheetFormProps> = ({ initialData, onSubmit, on
         <Clock className="w-5 h-5 text-gray-500" />
         <h3 className="font-semibold text-gray-700">作業時間</h3>
       </div>
-      <div className="p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="p-6 grid grid-cols-1 md:grid-cols-4 gap-4">
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">日期</label>
           <div className="relative">
@@ -307,6 +345,16 @@ const TimesheetForm: React.FC<TimesheetFormProps> = ({ initialData, onSubmit, on
             required
             className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"
           />
+        </div>
+        <div>
+           <label className="block text-sm font-medium text-gray-700 mb-1">持續時間 (小時)</label>
+           <input
+             type="text"
+             value={calculateDisplayDuration()}
+             readOnly
+             disabled
+             className="w-full p-2.5 bg-gray-100 border border-gray-200 rounded-lg text-gray-500 font-medium text-center"
+           />
         </div>
       </div>
 
@@ -370,16 +418,38 @@ const TimesheetForm: React.FC<TimesheetFormProps> = ({ initialData, onSubmit, on
             </div>
         </div>
         
-         <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">每月作業次數</label>
-            <input
-                type="number"
-                name="frequencyPerMonth"
-                value={formData.frequencyPerMonth}
-                onChange={handleChange}
-                min="1"
-                className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"
-            />
+         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:col-span-2">
+            <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">每月作業次數</label>
+                <input
+                    type="number"
+                    name="frequencyPerMonth"
+                    value={formData.frequencyPerMonth}
+                    onChange={handleChange}
+                    min="1"
+                    className="w-full p-2.5 bg-white border border-gray-200 rounded-lg focus:ring-2 focus:ring-amber-500 outline-none"
+                />
+            </div>
+            <div>
+                 <label className="block text-sm font-medium text-gray-700 mb-1">時間縮短百分比</label>
+                 <input
+                     type="text"
+                     value={calculateReductionPct()}
+                     readOnly
+                     disabled
+                     className="w-full p-2.5 bg-green-50 border border-green-200 rounded-lg text-green-700 font-medium text-center"
+                 />
+            </div>
+            <div>
+                 <label className="block text-sm font-medium text-gray-700 mb-1">每月節省時間 (小時)</label>
+                 <input
+                     type="text"
+                     value={calculateMonthlySaved()}
+                     readOnly
+                     disabled
+                     className="w-full p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-700 font-medium text-center"
+                 />
+            </div>
         </div>
       </div>
 

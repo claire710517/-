@@ -35,7 +35,8 @@ function App() {
     
     // Calculate Efficiency
     let reductionPct = '0';
-    if (data.timeBefore > 0 && data.timeAfter > 0) {
+    // 只要導入前有時間，就可以計算縮短比例 (即使導入後為0，代表省下100%)
+    if (data.timeBefore > 0) {
         const saved = data.timeBefore - data.timeAfter;
         reductionPct = ((saved / data.timeBefore) * 100).toFixed(1);
     }
