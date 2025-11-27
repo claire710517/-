@@ -1,0 +1,5 @@
+{
+  "name": "ZenTime Logger",
+  "description": "A minimalist, AI-powered timesheet entry application using Gemini to parse natural language logs.",
+  "requestFramePermissions": []
+}
